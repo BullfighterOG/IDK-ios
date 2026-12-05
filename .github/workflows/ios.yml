@@ -12,13 +12,18 @@ jobs:
       - run: npm install
       - run: npx cap add ios
       - run: npx cap sync ios
-      - name: Install CocoaPods
-        working-directory: ios/App
-        run: pod install
+      - name: Install CocoaPods if a Podfile exists
+        run: |
+          if [ -f ios/App/Podfile ]; then cd ios/App && pod install; else echo "No Podfile, using Swift Package Manager"; fi
       - name: Build unsigned archive
         run: |
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
-            -configuration Release -sdk iphoneos \
+          if [ -f ios/App/App.xcworkspace/contents.xcworkspacedata ] && [ -f ios/App/Podfile ]; then
+            PROJ="-workspace ios/App/App.xcworkspace"
+          else
+            PROJ="-project ios/App/App.xcodeproj"
+          fi
+          xcodebuild $PROJ -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -archivePath build/App.xcarchive \
             archive CODE_SIGNING_ALLOWED=NO
       - name: Package .ipa
