@@ -1,0 +1,32 @@
+name: Build iOS IPA
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: mkdir -p www && cp index.html www/index.html
+      - run: npm install
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Install CocoaPods
+        working-directory: ios/App
+        run: pod install
+      - name: Build unsigned archive
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos \
+            -archivePath build/App.xcarchive \
+            archive CODE_SIGNING_ALLOWED=NO
+      - name: Package .ipa
+        run: |
+          mkdir Payload
+          cp -r build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -r IDK-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IDK-unsigned-ipa
+          path: IDK-unsigned.ipa
